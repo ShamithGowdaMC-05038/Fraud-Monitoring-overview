@@ -1,0 +1,8 @@
+{
+  "name": "FraudShield AI",
+  "description": "Detect. Analyze. Protect. An academic AI-powered financial fraud detection system combining explainable anomaly detection with Google Gemini analysis.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
