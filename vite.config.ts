@@ -4,6 +4,8 @@ import fs from 'fs';
 import path from 'path';
 import { defineConfig } from 'vite';
 
+const rootDir = import.meta.dirname ?? path.resolve('.');
+
 export default defineConfig(({ command }) => {
   // Use '/' during local/AI Studio dev server, and a relative './' base path
   // (or explicit VITE_BASE_PATH, e.g. '/<repo-name>/') for production builds so
@@ -30,8 +32,8 @@ export default defineConfig(({ command }) => {
           if (error) {
             return;
           }
-          const distDir = path.resolve(__dirname, 'dist');
-          const srcAssets = path.resolve(__dirname, 'src/assets');
+          const distDir = path.resolve(rootDir, 'dist');
+          const srcAssets = path.resolve(rootDir, 'src/assets');
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, { recursive: true, force: true });
@@ -49,7 +51,7 @@ export default defineConfig(({ command }) => {
     ],
     resolve: {
       alias: {
-        '@': path.resolve(__dirname, '.'),
+        '@': path.resolve(rootDir, '.'),
       },
     },
     server: {
