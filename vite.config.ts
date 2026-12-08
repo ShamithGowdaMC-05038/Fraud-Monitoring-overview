@@ -7,11 +7,15 @@ import { defineConfig } from 'vite';
 const rootDir = import.meta.dirname ?? path.resolve('.');
 
 export default defineConfig(({ command }) => {
-  // Use '/' during local/AI Studio dev server, and a relative './' base path
-  // (or explicit VITE_BASE_PATH, e.g. '/<repo-name>/') for production builds so
-  // assets resolve correctly on GitHub Pages regardless of repository name.
+  // Use '/' during local/AI Studio dev server, '/Fraud-Monitoring-overview/' on GitHub Pages
+  // (via VITE_BASE_PATH or GITHUB_ACTIONS), and './' for portable/Express production builds.
   const base =
-    command === 'serve' ? '/' : process.env.VITE_BASE_PATH?.trim() || './';
+    command === 'serve'
+      ? '/'
+      : process.env.VITE_BASE_PATH?.trim() ||
+        (process.env.GITHUB_ACTIONS === 'true'
+          ? '/Fraud-Monitoring-overview/'
+          : './');
 
   return {
     base,

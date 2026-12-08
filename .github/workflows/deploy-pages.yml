@@ -12,7 +12,7 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -34,11 +34,16 @@ jobs:
 
       - name: Build production bundle for GitHub Pages
         env:
-          # Dynamically sets the exact repository subpath (e.g. /Fraud-Monitoring-overview/)
-          VITE_BASE_PATH: /${{ github.event.repository.name }}/
+          VITE_BASE_PATH: /Fraud-Monitoring-overview/
           # Optional: set VITE_API_BASE_URL in repository Variables if hosting server.ts separately
           VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
         run: npm run build
+
+      - name: Verify production build output
+        run: |
+          test -f dist/index.html
+          test -f dist/404.html
+          test -f dist/.nojekyll
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
