@@ -2,16 +2,27 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
-import {defineConfig} from 'vite';
+import { defineConfig } from 'vite';
 
-export default defineConfig(() => {
+export default defineConfig(({ command }) => {
+  // Use '/' during local/AI Studio dev server, and a relative './' base path
+  // (or explicit VITE_BASE_PATH, e.g. '/<repo-name>/') for production builds so
+  // assets resolve correctly on GitHub Pages regardless of repository name.
+  const base =
+    command === 'serve' ? '/' : process.env.VITE_BASE_PATH?.trim() || './';
+
   return {
+    base,
+    build: {
+      outDir: 'dist',
+      assetsDir: 'assets',
+      sourcemap: false,
+    },
     plugins: [
       react(),
       tailwindcss(),
-      // Copies src/assets into dist/ so root-relative URLs like
-      // "/src/assets/images/..." (e.g. generate_image output) still resolve
-      // in production builds. Do not remove.
+      // Copies src/assets into dist/ so root-relative URLs still resolve
+      // in production builds, and creates dist/404.html for GitHub Pages SPA fallback.
       {
         name: 'copy-unbundled-src-assets',
         apply: 'build',
@@ -23,7 +34,13 @@ export default defineConfig(() => {
           const srcAssets = path.resolve(__dirname, 'src/assets');
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
-            fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
+            fs.cpSync(srcAssets, distAssets, { recursive: true, force: true });
+          }
+          // Generate 404.html mirror of index.html for GitHub Pages direct-link reloads
+          const indexHtml = path.join(distDir, 'index.html');
+          const fallback404 = path.join(distDir, '404.html');
+          if (fs.existsSync(indexHtml)) {
+            fs.copyFileSync(indexHtml, fallback404);
           }
         },
       },

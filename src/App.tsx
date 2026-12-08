@@ -19,6 +19,11 @@ import type {
 } from './types/fraud';
 import { createSyntheticDemoTransactions } from './data/syntheticTransactions';
 import { computeDashboardStats } from './utils/analytics';
+import {
+  formatHashRoute,
+  parseHashRoute,
+  sanitizeStoredTransactions,
+} from './utils/storage';
 import { fetchAiHealth } from './services/api';
 import { DashboardView } from './components/DashboardView';
 import { AnalyzeTransactionView } from './components/AnalyzeTransactionView';
@@ -50,18 +55,22 @@ function loadInitialTransactions(): AnalyzedTransaction[] {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw !== null) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) {
-        return parsed as AnalyzedTransaction[];
+      const sanitized = sanitizeStoredTransactions(parsed);
+      if (sanitized !== null) {
+        return sanitized;
       }
+      console.warn('[FraudShield AI] Stored transaction payload had invalid format; restoring synthetic demo set.');
     }
-  } catch {
-    // Ignore storage parse failure and load default synthetic demo set
+  } catch (err) {
+    console.warn('[FraudShield AI] Could not read transactions from localStorage; restoring synthetic demo set:', err);
   }
   return createSyntheticDemoTransactions();
 }
 
 export default function App() {
-  const [activeNav, setActiveNav] = useState<NavSection>('dashboard');
+  const [activeNav, setActiveNav] = useState<NavSection>(() =>
+    parseHashRoute(window.location.hash)
+  );
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [transactions, setTransactions] = useState<AnalyzedTransaction[]>(loadInitialTransactions);
   const [selectedTxId, setSelectedTxId] = useState<string | null>(null);
@@ -71,12 +80,21 @@ export default function App() {
     status: 'unconfigured',
   });
 
+  // Sync navigation state with URL hash for GitHub Pages refresh & direct-link compatibility
+  useEffect(() => {
+    const onHashChange = () => {
+      setActiveNav(parseHashRoute(window.location.hash));
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
   // Persist transaction state to localStorage
   useEffect(() => {
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions));
-    } catch {
-      // Ignore quota errors
+    } catch (err) {
+      console.warn('[FraudShield AI] Failed to persist transactions to localStorage:', err);
     }
   }, [transactions]);
 
@@ -131,6 +149,10 @@ export default function App() {
   const handleNavigate = (section: NavSection) => {
     setActiveNav(section);
     setMobileMenuOpen(false);
+    const nextHash = formatHashRoute(section);
+    if (window.location.hash !== nextHash) {
+      window.location.hash = nextHash;
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
