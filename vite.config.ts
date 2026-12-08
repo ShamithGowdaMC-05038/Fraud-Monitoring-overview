@@ -42,6 +42,8 @@ export default defineConfig(({ command }) => {
           if (fs.existsSync(indexHtml)) {
             fs.copyFileSync(indexHtml, fallback404);
           }
+          // Disable Jekyll processing on GitHub Pages
+          fs.writeFileSync(path.join(distDir, '.nojekyll'), '');
         },
       },
     ],
